@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ÖZKAforml - Gelişmiş Hesaplayıcı</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #16a34a;
+            --error: #dc2626;
+            --bg: #f1f5f9;
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg); 
+            color: #334155; 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .app-card { 
+            background: white; 
+            width: 100%; 
+            max-width: 480px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); 
+            overflow: hidden; 
+            transition: all 0.3s ease;
+        }
+        .header { 
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark)); 
+            color: white; 
+            padding: 25px; 
+            text-align: center; 
+        }
+        .nav-buttons { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 8px; 
+            padding: 15px; 
+            background: #f8fafc; 
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .nav-btn { 
+            padding: 12px; 
+            border: 1px solid #e2e8f0; 
+            background: white;
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            font-size: 13px; 
+            color: #64748b;
+            transition: all 0.2s; 
+        }
+        .nav-btn:hover { background: #eef2ff; color: var(--primary); }
+        .nav-btn.active { 
+            background: var(--primary); 
+            color: white; 
+            border-color: var(--primary);
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+        .content { padding: 25px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 14px; margin-bottom: 6px; font-weight: 600; color: #475569; }
+        input { 
+            width: 100%; 
+            padding: 12px; 
+            border: 2px solid #e2e8f0; 
+            border-radius: 10px; 
+            box-sizing: border-box; 
+            font-size: 16px; 
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+        
+        button.calc-btn { 
+            width: 100%; 
+            padding: 16px; 
+            background: var(--primary); 
+            color: white; 
+            border: none; 
+            border-radius: 10px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 15px; 
+            transition: background 0.2s;
+        }
+        button.calc-btn:hover { background: var(--primary-dark); }
+        
+        #result { 
+            margin-top: 20px; 
+            padding: 20px; 
+            border-radius: 12px; 
+            text-align: center; 
+            display: none; 
+            animation: slideDown 0.3s ease-out;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pass { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .fail { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .info-text { 
+            font-size: 13px; 
+            color: #64748b; 
+            margin-bottom: 20px; 
+            text-align: center; 
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <div class="header">
+        <h2 style="margin:0; font-size: 24px;">Not Hesaplama</h2>
+        <p style="margin:8px 0 0; font-size:14px; opacity:0.85">ÖZKAforml v1.2</p>
+    </div>
+
+    <div class="nav-buttons">
+        <button class="nav-btn active" onclick="switchMod(1)">Standart (60)</button>
+        <button class="nav-btn" onclick="switchMod(2)">5. Sınav Hedef</button>
+        <button class="nav-btn" onclick="switchMod(3)">Özel Oran (60)</button>
+        <button class="nav-btn" onclick="switchMod(4)">5'li Kesin (65)</button>
+    </div>
+
+    <div class="content">
+        <div id="mod-info" class="info-text">Oranlar yükleniyor...</div>
+        
+        <div id="input-container"></div>
+
+        <button class="calc-btn" onclick="hesapla()">SONUCU GÖSTER</button>
+
+        <div id="result"></div>
+    </div>
+</div>
+
+<script>
+    let currentMod = 1;
+
+    // Sayfa yüklendiğinde Mod 1'i başlat
+    window.onload = () => switchMod(1);
+
+    function switchMod(mod) {
+        currentMod = mod;
+        const container = document.getElementById('input-container');
+        const info = document.getElementById('mod-info');
+        const resultDiv = document.getElementById('result');
+        
+        // Sonuç ekranını gizle ve temizle
+        resultDiv.style.display = 'none';
+        resultDiv.className = ''; 
+        
+        // Buton renklerini güncelle
+        document.querySelectorAll('.nav-btn').forEach((btn, idx) => {
+            btn.classList.toggle('active', idx + 1 === mod);
+        });
+
+        let html = '';
+        
+        if(mod === 1) {
+            info.innerHTML = "<strong>Oranlar:</strong> S1:%40 | S2:%40 | S3:%10 | S4:%10 <br>(Baraj: 60)";
+            html = createInput("1. Sınav", "s1") + createInput("2. Sınav", "s2") + createInput("3. Sınav", "s3") + createInput("4. Sınav", "s4");
+        } else if(mod === 2) {
+            info.innerHTML = "<strong>5. Sınav Hedefi</strong> (Baraj: 65) <br> S1-S2:%20 | S3-S4:%5 | S5:%50";
+            html = createInput("1. Sınav", "s1") + createInput("2. Sınav", "s2") + createInput("3. Sınav", "s3") + createInput("4. Sınav", "s4");
+        } else if(mod === 3) {
+            info.innerHTML = "<strong>Özel Oran</strong> (Baraj: 60) <br> S1:%40 | S2:%10 | S3:%10 | Final:%40";
+            html = createInput("1. Sınav", "s1") + createInput("2. Sınav", "s2") + createInput("3. Sınav", "s3") + createInput("Final Notun (Hedef için boş bırak)", "s4");
+        } else if(mod === 4) {
+            info.innerHTML = "<strong>5 Sınavlı Kesin</strong> (Baraj: 65) <br> S1-S2:%20 | S3-S4:%5 | S5:%50";
+            html = createInput("1. Sınav", "s1") + createInput("2. Sınav", "s2") + createInput("3. Sınav", "s3") + createInput("4. Sınav", "s4") + createInput("5. Sınav (Final)", "s5");
+        }
+        container.innerHTML = html;
+    }
+
+    function createInput(label, id) {
+        // oninput kontrolü ile 100'den büyük girişi engelleme
+        return `<div class="input-group">
+                    <label>${label}</label>
+                    <input type="number" id="${id}" placeholder="0-100 arası not giriniz" 
+                    min="0" max="100" oninput="validity.valid||(value='');">
+                </div>`;
+    }
+
+    function getVal(id) {
+        let val = parseFloat(document.getElementById(id)?.value);
+        if (isNaN(val)) return 0;
+        // Kullanıcı negatif girerse 0, 100'den büyük girerse 100 kabul et (güvenlik)
+        if (val < 0) return 0;
+        if (val > 100) return 100;
+        return val;
+    }
+
+    function hesapla() {
+        const res = document.getElementById('result');
+        let ortalama = 0;
+        let mesaj = "";
+        let sinif = ""; // pass veya fail
+
+        // Mod 1: Standart
+        if(currentMod === 1) {
+            ortalama = (getVal('s1')*0.4) + (getVal('s2')*0.4) + (getVal('s3')*0.1) + (getVal('s4')*0.1);
+            if(ortalama >= 60) {
+                sinif = 'pass';
+                mesaj = `🎉 TEBRİKLER!<br>Ortalama: <strong>${ortalama.toFixed(2)}</strong><br>Dersi Geçtin!`;
+            } else {
+                sinif = 'fail';
+                mesaj = `😔 MAALESEF<br>Ortalama: <strong>${ortalama.toFixed(2)}</strong><br>Dersten Kaldın.`;
+            }
+        } 
+        // Mod 2: Hedef Hesaplama
+        else if(currentMod === 2) {
+            let mevcut = (getVal('s1')*0.2) + (getVal('s2')*0.2) + (getVal('s3')*0.05) + (getVal('s4')*0.05);
+            let gereken = (65 - mevcut) / 0.5;
+            
+            if (gereken > 100) {
+                sinif = 'fail';
+                mesaj = `😱 İMKANSIZ DURUM<br>Finalden 100 alsan bile ortalaman yetmiyor.<br>Gereken: ${gereken.toFixed(2)}`;
+            } else if (gereken <= 0) {
+                sinif = 'pass';
+                mesaj = `😎 RAHAT OL<br>Final sınavına girmesen bile geçiyorsun!`;
+            } else {
+                sinif = 'pass';
+                mesaj = `🎯 HEDEF<br>Finalden en az <strong>${gereken.toFixed(2)}</strong> almalısın.`;
+            }
+        }
+        // Mod 3: Özel Oran (Boş bırakma özellikli)
+        else if(currentMod === 3) {
+            let s1=getVal('s1'), s2=getVal('s2'), s3=getVal('s3');
+            // Raw value check for empty string
+            let s4Raw = document.getElementById('s4').value;
+            let mevcut = (s1*0.4) + (s2*0.1) + (s3*0.1);
+
+            if(s4Raw === "") {
+                // Hedef Hesaplama Modu
+                let gereken = (60 - mevcut) / 0.4;
+                if(gereken > 100) {
+                    sinif = 'fail';
+                    mesaj = `💀 Kötü Haber...<br>100 alsan da kurtarmaz!`;
+                } else if (gereken <= 0) {
+                    sinif = 'pass';
+                    mesaj = `👑 Kral Sensin<br>Finalsiz bile geçiyorsun.`;
+                } else {
+                    sinif = 'pass';
+                    mesaj = `💡 BİLGİ<br>Finalden en az <strong>${gereken.toFixed(2)}</strong> alman lazım.`;
+                }
+            } else {
+                // Normal Hesaplama
+                ortalama = mevcut + (parseFloat(s4Raw)*0.4);
+                if(ortalama >= 60) {
+                    sinif = 'pass';
+                    mesaj = `HELAL LAN YUSUFİ! 🚀<br>Ortalama: ${ortalama.toFixed(2)} - GEÇTİN.`;
+                } else {
+                    sinif = 'fail';
+                    mesaj = `SÖYLEMESİ AYIPTIR AMA... 🥀<br>Ortalama: ${ortalama.toFixed(2)} - KALDIN.`;
+                }
+            }
+        }
+        // Mod 4: 5 Sınavlı
+        else if(currentMod === 4) {
+            ortalama = (getVal('s1')*0.2) + (getVal('s2')*0.2) + (getVal('s3')*0.05) + (getVal('s4')*0.05) + (getVal('s5')*0.5);
+            if(ortalama >= 65) {
+                sinif = 'pass';
+                mesaj = `✅ SONUÇ: BAŞARILI<br>Ortalama: ${ortalama.toFixed(2)}`;
+            } else {
+                sinif = 'fail';
+                mesaj = `❌ SONUÇ: BAŞARISIZ<br>Ortalama: ${ortalama.toFixed(2)}`;
+            }
+        }
+
+        res.innerHTML = mesaj;
+        res.className = sinif;
+        res.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
